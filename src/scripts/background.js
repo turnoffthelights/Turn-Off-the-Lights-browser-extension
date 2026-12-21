@@ -750,7 +750,7 @@ async function onClickHandler(info, tab){
 		break;
 	case(str.includes("totlratemen")): chrome.tabs.create({url: writereview, active:true});
 		break;
-	case(str.includes("totlshareemail")): var sturnoffthelightemail = "mailto:your@email.com?subject=" + chrome.i18n.getMessage("sharetexta") + "&body=" + chrome.i18n.getMessage("sharetextb") + " " + linkproduct; chrome.tabs.create({url: sturnoffthelightemail, active:true});
+	case(str.includes("totlshareemail")): var sturnoffthelightemail = "mailto:?subject=" + chrome.i18n.getMessage("sharetexta") + "&body=" + chrome.i18n.getMessage("sharetextb") + " " + linkproduct; chrome.tabs.create({url: sturnoffthelightemail, active:true});
 		break;
 	case(str.includes("totlsharex")): var slinkproductcodeurl = encodeURIComponent(chrome.i18n.getMessage("sharetextd") + " " + linkproduct); chrome.tabs.create({url: "https://x.com/intent/tweet?text=" + slinkproductcodeurl, active:true});
 		break;
