@@ -68,6 +68,10 @@ document.addEventListener("click", function(event){
 			}
 
 			if(action === "nighttheme" && jsonParam){
+				if(window.location.origin !== "https://www.turnoffthelights.com"){
+					return;
+				}
+
 				const decoded = decodeURIComponent(jsonParam);
 				const theme = JSON.parse(decoded);
 
