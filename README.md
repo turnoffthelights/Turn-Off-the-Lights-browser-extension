@@ -10,7 +10,6 @@
 
 Project<br>
 [![GPLv3 license](https://img.shields.io/badge/License-GPLv2-green.svg)](https://github.com/turnoffthelights/Turn-Off-the-Lights-Chrome-extension/blob/master/LICENSE)
-[![CodeQL](https://github.com/turnoffthelights/Turn-Off-the-Lights-Chrome-extension/actions/workflows/codeql-analysis.yml/badge.svg)](https://github.com/turnoffthelights/Turn-Off-the-Lights-Chrome-extension/actions/workflows/codeql-analysis.yml)
 
 Using Turn Off the Lights to dims the web page and reduces the eye strain caused by the bright screen. And it will highlight the video player on that web page such as on YouTube.
 
