@@ -339,6 +339,7 @@ async function injectNightModeIntoOpenTabs(){
 // Constants for script IDs
 const SCRIPT_IDS = {
 	autostop: "autostopScript",
+	autostopShadow: "autostopShadowScript",
 	fps: "fpsScript",
 	reflection: "reflectionScript",
 	autodim: "autodimScript",
@@ -360,6 +361,15 @@ const CONTENT_SCRIPTS = {
 		runAt: "document_start",
 		allFrames: true,
 		matchOriginAsFallback: true
+	},
+	autostopShadow: {
+		id: SCRIPT_IDS.autostopShadow,
+		js: ["scripts/autostop-shadow.js"],
+		matches: ["<all_urls>"],
+		runAt: "document_start",
+		allFrames: true,
+		matchOriginAsFallback: true,
+		world: "MAIN"
 	},
 	fps: {
 		id: SCRIPT_IDS.fps,
@@ -463,6 +473,7 @@ async function manageContentScript(settingKey, scriptConfig){
 }
 
 // check and apply settings for each script
+manageContentScript("autostop", CONTENT_SCRIPTS.autostopShadow);
 manageContentScript("autostop", CONTENT_SCRIPTS.autostop);
 manageContentScript("block60fps", CONTENT_SCRIPTS.fps);
 manageContentScript("reflection", CONTENT_SCRIPTS.reflection);
@@ -1009,8 +1020,10 @@ chrome.storage.onChanged.addListener(async function(changes){
 		// Handle autostop content script registration
 		if(changes["autostop"]){
 			if(changes["autostop"].newValue === true){
+				manageContentScript("autostop", CONTENT_SCRIPTS.autostopShadow);
 				manageContentScript("autostop", CONTENT_SCRIPTS.autostop);
 			}else{
+				unregisterContentScript(SCRIPT_IDS.autostopShadow);
 				unregisterContentScript(SCRIPT_IDS.autostop);
 			}
 		}

@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Turn Off the Lights — AutoStop Shadow DOM Regression</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 720px; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+      button { font-size: 0.95rem; padding: 0.5rem 0.9rem; cursor: pointer; }
+      input { width: 4rem; font-size: 0.95rem; }
+      pre { background: #1e1e1e; color: #d4d4d4; padding: 0.75rem 1rem; border-radius: 6px; overflow-x: auto; min-height: 6rem; max-height: 18rem; overflow-y: auto; }
+      .row { display: flex; align-items: center; gap: 0.75rem; margin: 0.75rem 0; flex-wrap: wrap; }
+      .note { background: #fff8e1; border-left: 4px solid #f59e0b; padding: 0.6rem 0.9rem; border-radius: 4px; font-size: 0.9rem; }
+    </style>
+  </head>
+  <body>
+    <h1>Turn Off the Lights — Shadow DOM Freeze Repro</h1>
+    <p>
+      Reproduces a historical main-thread freeze caused by <code>src/scripts/autostop.js</code> calling
+      <code>shadowRoot.querySelectorAll("*")</code> while also recursing into
+      <code>children</code>/<code>childNodes</code>, plus calling <code>findAllVideos(document)</code>
+      from a 500 ms <code>setInterval</code> and unthrottled <code>MutationObserver</code>
+      (<code>attributes: true</code> without <code>attributeFilter</code>).
+    </p>
+    <div class="note">
+      <strong>Note:</strong> Older affected AutoStop builds ran <code>findAllVideos()</code> every 500 ms on load (and attached their
+      <code>MutationObserver</code> after finding a <code>&lt;video&gt;</code> or after 30 s). This page logs
+      every browser <code>longtask</code> (&gt;50 ms) automatically — no DevTools required.
+    </div>
+
+    <div class="row">
+      <label for="shadows">Nested shadow depth:</label>
+      <input id="shadows" type="number" min="1" max="12" value="8" />
+      <label for="nodes">DOM depth per shadow:</label>
+      <input id="nodes" type="number" min="1" max="200" value="12" />
+    </div>
+    <div class="row">
+      <button id="build">Build Nested Shadow DOM</button>
+      <button id="mutate">Toggle style mutations (every 200 ms)</button>
+      <button id="clear">Clear</button>
+    </div>
+
+    <pre id="log">Waiting for DOM build or longtask events...</pre>
+    <div id="app"></div>
+
+    <script>
+      const logEl = document.getElementById("log");
+      const appEl = document.getElementById("app");
+      const shadowsEl = document.getElementById("shadows");
+      const nodesEl = document.getElementById("nodes");
+      const mutateBtn = document.getElementById("mutate");
+      let mutateTimer = null;
+
+      function log(line) {
+        const ts = (performance.now() / 1000).toFixed(1).padStart(5, " ");
+        logEl.textContent = `[${ts}s] ${line}\n` + logEl.textContent.split("\n").slice(0, 24).join("\n");
+      }
+
+      // Measure actual main-thread blocking (including extension isolated-world tasks)
+      if ("PerformanceObserver" in window) {
+        try {
+          new PerformanceObserver((list) => {
+            for (const entry of list.getEntries()) {
+              log(`LONGTASK: ${Math.round(entry.duration)} ms (start=${Math.round(entry.startTime)} ms)`);
+            }
+          }).observe({ entryTypes: ["longtask"] });
+        } catch (e) {
+          log("longtask PerformanceObserver unavailable: " + e.message);
+        }
+      }
+
+      function buildTree(shadowDepth, innerDepth) {
+        appEl.innerHTML = "";
+        let parent = appEl;
+        for (let s = 0; s < shadowDepth; s++) {
+          const host = document.createElement("div");
+          host.className = "shadow-host";
+          const sr = host.attachShadow({ mode: "open" });
+          let cur = sr;
+          for (let i = 0; i < innerDepth; i++) {
+            const el = document.createElement("div");
+            cur.appendChild(el);
+            cur = el;
+          }
+          parent.appendChild(host);
+          parent = cur;
+        }
+        const total = shadowDepth * (innerDepth + 1);
+        log(`Built ${shadowDepth} nested shadow roots x ${innerDepth} nested divs = ${total} nodes total.`);
+      }
+
+      document.getElementById("build").addEventListener("click", () => {
+        const s = Math.max(1, Math.min(20, parseInt(shadowsEl.value, 10) || 8));
+        const n = Math.max(1, Math.min(200, parseInt(nodesEl.value, 10) || 18));
+        buildTree(s, n);
+      });
+
+      mutateBtn.addEventListener("click", () => {
+        if (mutateTimer) {
+          clearInterval(mutateTimer);
+          mutateTimer = null;
+          mutateBtn.textContent = "Toggle style mutations (every 200 ms)";
+          log("Stopped style mutations.");
+          return;
+        }
+        mutateBtn.textContent = "Stop style mutations";
+        log("Started style mutations every 200 ms (triggers MutationObserver -> refreshsize).");
+        let tick = 0;
+        mutateTimer = setInterval(() => {
+          tick++;
+          appEl.style.opacity = tick % 2 === 0 ? "0.99" : "1";
+        }, 200);
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        appEl.innerHTML = "";
+        if (mutateTimer) {
+          clearInterval(mutateTimer);
+          mutateTimer = null;
+          mutateBtn.textContent = "Toggle style mutations (every 200 ms)";
+        }
+        log("Cleared.");
+      });
+
+      // Don't auto-freeze on load; let the user click Build so their tab stays usable first.
+      log("Ready. Click 'Build Nested Shadow DOM' to test (warning: 8 x 18 can hang the tab for 60s+ on older affected AutoStop builds).");
+    </script>
+  </body>
+</html>

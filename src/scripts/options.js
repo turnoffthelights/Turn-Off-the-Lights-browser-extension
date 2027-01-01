@@ -223,8 +223,8 @@ function defaultgetsettings(){
 
 		if(items["nightDomains"] == null){ firstdefaultvalues["nightDomains"] = JSON.stringify({"https://www.youtube.com": true, "https://www.nytimes.com": true, "http://192.168.1.1": true}); }
 
-		if(items["autodimDomains"] == null || items["atmosphereDomains"] == null || items["autostopDomains"] == null || items["videotoolDomains"] == null || items["videovolumeDomains"] == null || items["gamepadDomains"] == null){
-			firstdefaultvalues["autodimDomains"] = firstdefaultvalues["atmosphereDomains"] = firstdefaultvalues["autostopDomains"] = firstdefaultvalues["videotoolDomains"] = firstdefaultvalues["videovolumeDomains"] = firstdefaultvalues["gamepadDomains"] = JSON.stringify({"https://www.youtube.com": true, "https://vimeo.com": true});
+		for(const domainKey of["autodimDomains", "atmosphereDomains", "autostopDomains", "videotoolDomains", "videovolumeDomains", "gamepadDomains"]){
+			if(items[domainKey] == null)firstdefaultvalues[domainKey] = JSON.stringify({"https://www.youtube.com": true, "https://vimeo.com": true});
 		}
 
 		if(items["multiopacityDomains"] == null){ firstdefaultvalues["multiopacityDomains"] = JSON.stringify({"https://www.example.com": ["90"], "https://www.nytimes.com": ["85"]}); }
